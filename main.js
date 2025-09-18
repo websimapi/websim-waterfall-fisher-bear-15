@@ -28,6 +28,8 @@ const {
 
 let playerProgress = getPlayerProgress();
 let gameState = { current: 'IDLE', score: 0, streak: 1 };
+let showcaseBear = null;
+let showcaseFish = null;
 
 function setupStartScreen() {
     gameState.current = 'IDLE';
@@ -39,7 +41,21 @@ function setupStartScreen() {
         if (type === 'fish') playerProgress.selectedFish = id;
         savePlayerProgress(playerProgress);
         populateUnlocks(playerProgress, () => {}); // re-render to show selection
+        setupStartScreen(); // refresh showcase to reflect new selection
     });
+    // showcase models
+    if (showcaseBear) scene.remove(showcaseBear);
+    showcaseBear = createBear(playerProgress.selectedBear);
+    showcaseBear.position.set(-1.8, 4, 3);
+    showcaseBear.rotation.set(0, Math.PI * 0.9, 0);
+
+    if (showcaseFish) scene.remove(showcaseFish);
+    showcaseFish = createFish(scene, 0, playerProgress.selectedFish);
+    showcaseFish.name = 'showcase-fish';
+    showcaseFish.position.set(2.0, 2.3, -1.5);
+    if (showcaseFish.userData?.velocity) showcaseFish.userData.velocity.set(0, 0, 0);
+    if (showcaseFish.userData) showcaseFish.userData.swimAmplitude = 0;
+
     showStart();
 }
 setupStartScreen();
@@ -60,6 +76,8 @@ function getFishToSpawn() {
 
 function startGame() {
     gameState = { current: 'PLAYING', score: 0, streak: 1 };
+    if (showcaseBear) { scene.remove(showcaseBear); showcaseBear = null; }
+    if (showcaseFish) { scene.remove(showcaseFish); showcaseFish = null; }
     
     if (bear) scene.remove(bear);
     bear = createBear(playerProgress.selectedBear);
@@ -222,18 +240,6 @@ window.addEventListener('keyup', handleKeyUp);
 import { mountRenderer } from './scene.js';
 mountRenderer(document.getElementById('game-container'));
 window.addEventListener('resize', resizeRenderer);
-
-let showcaseFish = null;
-// create rotating showcase fish for title screen
-if (!showcaseFish) {
-    showcaseFish = createFish(scene, 0);
-    showcaseFish.name = 'showcase-fish';
-    showcaseFish.position.set(1.5, 2.3, -2);
-    showcaseFish.userData.velocity.set(0, 0, 0);
-    showcaseFish.userData.swimAmplitude = 0;
-}
-if (showcaseFish) showcaseFish.visible = false; // Hide showcase fish on start screen
-if (bear) bear.visible = false; // Hide main bear on start screen
 
 // --- GAME LOOP (trimmed) ---
 const gravity = new THREE.Vector3(0, -0.05, 0);
